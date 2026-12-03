@@ -1,0 +1,30 @@
+name: 매달 자료 업데이트
+on:
+  schedule:
+    - cron: '0 0 1 * *'      # 매달 1일 오전 9시 (한국 시간)
+  workflow_dispatch: {}      # 손으로 바로 실행도 가능
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install openpyxl==3.1.5 cryptography==44.0.0
+      - name: K-apt 최신 파일 받기
+        id: get
+        run: echo "path=$(python -X utf8 collector/get_kapt_file.py data/kapt_download | tail -1)" >> $GITHUB_OUTPUT
+      - name: 자료 만들고 서명
+        env:
+          APT_PRIVATE_KEY: ${{ secrets.APT_PRIVATE_KEY }}
+          APT_OUT: out
+        run: python -I -X utf8 collector/publish_data.py "${{ steps.get.outputs.path }}"
+      - name: 릴리스 올리기 (같은 날짜 판이 이미 있으면 건너뜀)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(cat out/tag.txt)
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "이미 있음: $TAG"; exit 0; fi
+          gh release create "$TAG" out/*.zip out/data.json --title "자료 $TAG" --notes "K-apt 관리비공개의무단지 기본정보로 만든 자료" --latest
