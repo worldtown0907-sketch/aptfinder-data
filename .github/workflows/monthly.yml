@@ -22,10 +22,22 @@ jobs:
           APT_DATA_KEY: ${{ secrets.APT_DATA_KEY }}
           APT_OUT: out
         run: python -I -X utf8 collector/publish_data.py "${{ steps.get.outputs.path }}"
-      - name: 릴리스 올리기 (같은 날짜 판이 이미 있으면 건너뜀)
+      - name: 관리비 받기 (최신판 + 지난 3년, 약 15분)
+        run: python -I -X utf8 collector/get_kapt_fee.py auto
+      - name: 관리비 자료 만들고 서명 (관리비 포함 키에서만 보임)
+        env:
+          APT_PRIVATE_KEY: ${{ secrets.APT_PRIVATE_KEY }}
+          APT_DATA_KEY: ${{ secrets.APT_DATA_KEY }}
+          APT_OUT: out
+        run: python -I -X utf8 collector/publish_fee.py
+      - name: 릴리스 올리기 (같은 날짜 판이 있으면 관리비 파일만 바꿔 올림)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=$(cat out/tag.txt)
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "이미 있음: $TAG"; exit 0; fi
-          gh release create "$TAG" out/*.bin out/data.json --title "자료 $TAG" --notes "K-apt 관리비공개의무단지 기본정보로 만든 자료" --latest
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "이미 있음: $TAG → 관리비 파일만 올림"
+            gh release upload "$TAG" out/apt_fee_*.bin out/fee.json --clobber
+            exit 0
+          fi
+          gh release create "$TAG" out/*.bin out/data.json out/fee.json --title "자료 $TAG" --notes "K-apt 공개 자료(기본정보·관리비)로 만든 자료" --latest
