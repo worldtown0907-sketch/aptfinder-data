@@ -20,7 +20,7 @@ sha = hashlib.sha256(open(zpath, 'rb').read()).hexdigest()
 url = zpath if '--local' in sys.argv else f'{REPO}/data-{tag}/{zname}'
 payload = '\n'.join(['aptfinder-data-1', asof, url, sha, str(cnt)]).encode()
 keytxt = os.environ.get('APT_PRIVATE_KEY') or open(os.path.join(ROOT, '_비밀', 'apt_private_key.txt')).read()
-k = serialization.load_der_private_key(base64.b64decode(keytxt.strip().lstrip('Feff')), None)
+k = serialization.load_der_private_key(base64.b64decode(keytxt.strip().lstrip(chr(0xFEFF))), None)
 r, s = decode_dss_signature(k.sign(payload, ec.ECDSA(hashes.SHA256())))
 sig = base64.urlsafe_b64encode(r.to_bytes(32, 'big') + s.to_bytes(32, 'big')).decode().rstrip('=')
 json.dump({'asof': asof, 'url': url, 'sha256': sha, 'count': cnt, 'sig': sig}, open(os.path.join(OUT, 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
