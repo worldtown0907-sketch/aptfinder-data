@@ -14,8 +14,9 @@ subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'build_fr
 db = os.path.join(ROOT, 'data', 'apt_dist.db')
 open(os.path.join(OUT, 'tag.txt'), 'w').write('')
 c = sqlite3.connect(db); asof = c.execute("SELECT v FROM meta WHERE k='asof'").fetchone()[0]; cnt = c.execute('SELECT COUNT(*) FROM apt').fetchone()[0]; c.close()
-tag = asof.replace('-', ''); zname = f'apt_data_{tag}.zip'; zpath = os.path.join(OUT, zname)
-with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(db, 'apt_dist.db')
+tag = asof.replace('-', ''); zname = f'apt_data_{tag}.bin'; zpath = os.path.join(OUT, zname)
+sys.path.insert(0, HERE); import pack_data
+pack_data.pack(db, zpath)   # 암호화 (공개 저장소에 올라가도 프로그램만 읽음)
 sha = hashlib.sha256(open(zpath, 'rb').read()).hexdigest()
 url = zpath if '--local' in sys.argv else f'{REPO}/data-{tag}/{zname}'
 payload = '\n'.join(['aptfinder-data-1', asof, url, sha, str(cnt)]).encode()

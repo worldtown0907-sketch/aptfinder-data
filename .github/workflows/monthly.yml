@@ -19,6 +19,7 @@ jobs:
       - name: 자료 만들고 서명
         env:
           APT_PRIVATE_KEY: ${{ secrets.APT_PRIVATE_KEY }}
+          APT_DATA_KEY: ${{ secrets.APT_DATA_KEY }}
           APT_OUT: out
         run: python -I -X utf8 collector/publish_data.py "${{ steps.get.outputs.path }}"
       - name: 릴리스 올리기 (같은 날짜 판이 이미 있으면 건너뜀)
@@ -27,4 +28,4 @@ jobs:
         run: |
           TAG=$(cat out/tag.txt)
           if gh release view "$TAG" >/dev/null 2>&1; then echo "이미 있음: $TAG"; exit 0; fi
-          gh release create "$TAG" out/*.zip out/data.json --title "자료 $TAG" --notes "K-apt 관리비공개의무단지 기본정보로 만든 자료" --latest
+          gh release create "$TAG" out/*.bin out/data.json --title "자료 $TAG" --notes "K-apt 관리비공개의무단지 기본정보로 만든 자료" --latest
